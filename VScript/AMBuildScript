@@ -209,7 +209,6 @@ class ExtensionConfig(object):
     cxx.cxxflags += [
       '-std=c++17',
       '-fno-threadsafe-statics',
-      '-fno-rtti',
       '-Wno-non-virtual-dtor',
       '-Wno-overloaded-virtual',
       '-Wno-register',
@@ -276,7 +275,6 @@ class ExtensionConfig(object):
     ]
     cxx.cxxflags += [
       '/EHsc',
-      '/GR-',
       '/TP',
       '/std:c++17',
     ]
@@ -307,6 +305,10 @@ class ExtensionConfig(object):
     cxx.cflags += ['/Oy-']
 
   def configure_linux(self, cxx):
+    if cxx.family != 'clang' or cxx.version < 'clang-18':
+      raise Exception('Linux extensions require Clang 18 or later to hide global new/delete operators.')
+    cxx.cxxflags += ['-fvisibility-global-new-delete=force-hidden']
+    cxx.linkflags += ['-Wl,--exclude-libs,ALL']
     cxx.defines += ['LINUX', '_LINUX', 'POSIX', '_FILE_OFFSET_BITS=64']
     cxx.linkflags += ['-lm']
     if cxx.family == 'gcc':
@@ -340,6 +342,11 @@ class ExtensionConfig(object):
       ]
 
   def ConfigureForExtension(self, context, compiler):
+    # Keep the extension's RTTI policy local; TF2 tier1 requires RTTI.
+    if compiler.like('msvc'):
+      compiler.cxxflags += ['/GR-']
+    elif compiler.like('gcc'):
+      compiler.cxxflags += ['-fno-rtti']
     compiler.cxxincludes += [
       os.path.join(context.currentSourcePath),
       os.path.join(context.currentSourcePath, 'sdk'),
@@ -382,8 +389,9 @@ if getattr(builder, 'target', None) is not None:
     os._exit(1)
 
 Extension = ExtensionConfig()
-Extension.detectSDKs()
+# SDK discovery creates static libraries from clones of the configured compilers.
 Extension.configure()
+Extension.detectSDKs()
 
 if Extension.use_auto_versioning():
   Extension.generated_headers = builder.Build(

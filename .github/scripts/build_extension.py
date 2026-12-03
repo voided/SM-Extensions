@@ -3,6 +3,7 @@
 import argparse
 import os
 import re
+import shlex
 import subprocess
 import sys
 from pathlib import Path
@@ -76,19 +77,48 @@ def package_path(project, build):
     return build / PROJECTS[project].get('package', 'package')
 
 
+def extension_binary(project, package, arch, platform):
+    extension_dir = package / 'addons/sourcemod/extensions'
+    if arch == 'x86_64':
+        extension_dir /= 'x64'
+    return extension_dir / (PROJECTS[project]['binary'] + ('.dll' if platform == 'windows' else '.so'))
+
+
 def verify(project, package, arch, platform):
     meta = PROJECTS[project]
     sm = package / 'addons/sourcemod'
-    extension_dir = sm / 'extensions'
-    if arch == 'x86_64':
-        extension_dir /= 'x64'
-    binary = extension_dir / (meta['binary'] + ('.dll' if platform == 'windows' else '.so'))
+    binary = extension_binary(project, package, arch, platform)
     if not binary.is_file() or not binary.stat().st_size:
         raise FileNotFoundError(f'Missing or empty binary: {binary}')
     for file in meta.get('files', []):
         if not (sm / file).is_file():
             raise FileNotFoundError(f'Missing package file: {sm / file}')
     print(f'Verified {binary}')
+
+
+def exported_symbols(binary):
+    output = subprocess.check_output(
+        ['nm', '-D', '--defined-only', '--format=posix', str(binary)], text=True)
+    # ELF symbol versions are stored separately from names. Match the names that
+    # SourceMod's symbols warden sees, including weak exports as a precaution.
+    return {line.split()[0].split('@', 1)[0] for line in output.splitlines() if line.strip()}
+
+
+def verify_linux_symbols(project, package, arch):
+    binary = extension_binary(project, package, arch, 'linux')
+    cxx = shlex.split(os.environ.get('CXX', 'clang++'))
+    runtime = Path(subprocess.check_output(
+        cxx + ['-m32' if arch == 'x86' else '-m64', '-print-file-name=libstdc++.so.6'],
+        text=True).strip())
+    if not runtime.is_file():
+        raise FileNotFoundError(f'Cannot locate {arch} libstdc++.so.6: {runtime}')
+    exports = exported_symbols(binary)
+    if 'GetSMExtAPI' not in exports:
+        raise ValueError(f'Missing SourceMod entry point in {binary}')
+    collisions = exports & exported_symbols(runtime)
+    if collisions:
+        raise ValueError(f'{binary} exports libstdc++ symbols: {", ".join(sorted(collisions))}')
+    print(f'Verified ELF symbol visibility: {binary}')
 
 
 def build(project, output, deps, arch):
@@ -124,7 +154,7 @@ def build(project, output, deps, arch):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('command', choices=('version', 'build', 'verify', 'package'))
+    parser.add_argument('command', choices=('version', 'build', 'verify', 'verify-symbols', 'package'))
     parser.add_argument('project', choices=PROJECTS)
     parser.add_argument('--deps', type=Path, default=ROOT / 'deps')
     parser.add_argument('--output', type=Path)
@@ -142,6 +172,8 @@ def main():
         parser.error('--arch is required for build and verify')
     if args.command == 'build':
         build(args.project, output, args.deps.resolve(), args.arch)
+    elif args.command == 'verify-symbols':
+        verify_linux_symbols(args.project, package_path(args.project, output), args.arch)
     else:
         if not args.platform:
             parser.error('--platform is required for verify')

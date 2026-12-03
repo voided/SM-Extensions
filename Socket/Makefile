@@ -17,14 +17,14 @@ OBJECTS_TEST = test.cpp
 # symstore.exe add /r /l /f *.* /s c:\symbols /t sm-ext-socket /v version
 C_OPT_FLAGS = -O3 -funroll-loops -s -pipe -fno-strict-aliasing
 C_DEBUG_FLAGS = -g -ggdb3
-CPP = gcc
+CPP = clang++
 
-LINK = -lpthread -Wl,-Bstatic -static-libgcc -lboost_thread -lboost_system -lstdc++ -Wl,-Bdynamic
+LINK = -Wl,--exclude-libs,ALL -lpthread -Wl,-Bstatic -static-libgcc -lboost_thread -lboost_system -lstdc++ -Wl,-Bdynamic
 INCLUDE = -I. -I$(SOURCEMM) -I$(SOURCEMM)/sourcehook -I$(SOURCEMM)/sourcemm \
 	-I$(SMSDK)/public -I$(SMSDK)/public/sourcepawn -I$(SMSDK)/public/extensions
 
-CFLAGS = -D_LINUX -DSOURCEMOD_BUILD -Wall -fPIC -m32
-CPPFLAGS =
+CFLAGS = -D_LINUX -DSOURCEMOD_BUILD -Wall -fPIC -m32 -fvisibility=hidden
+CPPFLAGS = -fvisibility-inlines-hidden -fvisibility-global-new-delete=force-hidden
 
 ################################################
 ### DO NOT EDIT BELOW HERE FOR MOST PROJECTS ###
@@ -38,11 +38,6 @@ else
 	CFLAGS += $(C_OPT_FLAGS)
 endif
 
-
-GCC_VERSION := $(shell $(CPP) -dumpversion >&1 | cut -b1)
-ifeq "$(GCC_VERSION)" "4"
-	CPPFLAGS += $(CPP_GCC4_FLAGS)
-endif
 
 BINARY = $(PROJECT)
 

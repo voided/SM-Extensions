@@ -52,13 +52,16 @@ The native matrix is SourceMod **1.12** (`1.12-dev`) and **1.13** (`master`), Wi
 
 Builds upload an installable `addons/` tree for each matrix entry. On `main` pushes and manual runs of `main`, once every build in the extension's matrix succeeds, the workflow merges the supported architecture trees and publishes one archive per supported OS and SourceMod version (Linux tar.gz and Windows zip). Tags are namespaced as `<Extension>-v<upstream-version>.<repository-revision-count>` so independent extensions do not collide; e.g. `SMJansson-v2.15.1-1.2`. Branch and pull-request builds do not publish releases.
 
-To build an enabled extension locally, install AMBuild 2.2 or newer and the appropriate native toolchain, then prepare a dependency directory with the same checkout names as used by CI (`sourcemod`, `metamod-source` if required, and `hl2sdk-tf2` for engine-dependent projects). For example:
+To build an enabled extension locally, install AMBuild 2.2 or newer and the appropriate native toolchain (Clang 18 or newer on Linux), then prepare a dependency directory with the same checkout names as used by CI (`sourcemod`, `metamod-source` if required, and `hl2sdk-tf2` for engine-dependent projects). For example:
 
 ```sh
 python -m pip install git+https://github.com/alliedmodders/ambuild.git
-python .github/scripts/build_extension.py build TFMaxSpeedDetour --deps /path/to/deps --arch x86_64
+CC=clang CXX=clang++ python .github/scripts/build_extension.py build TFMaxSpeedDetour --deps /path/to/deps --arch x86_64
 python .github/scripts/build_extension.py verify TFMaxSpeedDetour --arch x86_64 --platform linux
+python .github/scripts/build_extension.py verify-symbols TFMaxSpeedDetour --arch x86_64
 ```
+
+Linux builds hide global allocation operators using Clang’s `-fvisibility-global-new-delete=force-hidden` and hide symbols from static archives with `--exclude-libs,ALL`. The SDK configs opt out of SourceMod’s runtime overloads where supported by the SDK. These changes prepare the extensions for [SourceMod PR #2635](https://github.com/alliedmodders/sourcemod/pull/2635). CI checks the resulting Linux dynamic exports for collisions with the architecture-matched libstdc++ while preserving `GetSMExtAPI`. Windows continues to use MSVC.
 
 For projects with bundled SourcePawn plugins, invoke the matching SourcePawn compiler and copy the `.smx` into the package's `addons/sourcemod/plugins` directory, as the CI plugin job does.
 

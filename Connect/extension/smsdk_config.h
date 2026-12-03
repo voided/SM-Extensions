@@ -29,6 +29,9 @@
 #ifndef _INCLUDE_SOURCEMOD_EXTENSION_CONFIG_H_
 #define _INCLUDE_SOURCEMOD_EXTENSION_CONFIG_H_
 
+// Do not provide global C++ runtime overloads from the SourceMod SDK.
+#define SMEXT_DISABLE_STDCPP_OVERLOADS
+
 /**
  * @file smsdk_config.hpp
  * @brief Contains macros for configuring basic extension information.

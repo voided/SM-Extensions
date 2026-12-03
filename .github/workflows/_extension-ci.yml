@@ -193,6 +193,10 @@ jobs:
           BUILD_OS_NAME: ${{ matrix.target.os_name }}
         run: |
           "$PYTHON" .github/scripts/build_extension.py verify "$PROJECT" --arch "$ARCH" --platform "$BUILD_OS_NAME"
+      - name: Verify Linux symbol visibility
+        if: runner.os == 'Linux'
+        run: |
+          "$PYTHON" .github/scripts/build_extension.py verify-symbols "$PROJECT" --arch "$ARCH"
       - name: Upload package artifact
         uses: actions/upload-artifact@v7
         with:

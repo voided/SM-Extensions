@@ -134,6 +134,11 @@ class AcceleratorConfig(object):
     return
   
   def configure_linux(self, cxx):
+    if cxx.family != 'clang' or cxx.version < 'clang-18':
+      raise Exception('Linux extensions require Clang 18 or later to hide global new/delete operators.')
+    cxx.cxxflags += ['-fvisibility-global-new-delete=force-hidden']
+    # Hidden operators must be resolved locally, not from shared libstdc++.
+    cxx.linkflags += ['-static-libstdc++', '-Wl,--exclude-libs,ALL']
     cxx.defines += ['_LINUX', 'POSIX', '_GLIBCXX_USE_CXX11_ABI=0']
     return
   
