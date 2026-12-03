@@ -2,7 +2,7 @@ name: Accelerator CI
 
 on:
   push:
-    branches: [main, 'feature/**']
+    branches: [main]
     paths:
       - 'Accelerator/**'
       - '.github/workflows/accelerator.yml'

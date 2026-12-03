@@ -2,7 +2,7 @@ name: LoadSoundScript CI
 
 on:
   push:
-    branches: [main, 'feature/**']
+    branches: [main]
     paths:
       - 'LoadSoundScript/**'
       - '.github/workflows/load-soundscript.yml'

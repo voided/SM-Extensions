@@ -2,7 +2,7 @@ name: SMJansson CI
 
 on:
   push:
-    branches: [main, 'feature/**']
+    branches: [main]
     paths:
       - 'SMJansson/**'
       - '.github/workflows/smjansson.yml'

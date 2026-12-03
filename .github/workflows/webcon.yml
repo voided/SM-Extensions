@@ -2,7 +2,7 @@ name: Webcon CI
 
 on:
   push:
-    branches: [main, 'feature/**']
+    branches: [main]
     paths:
       - 'Webcon-Conplex/**'
       - '.github/workflows/webcon.yml'
@@ -29,4 +29,4 @@ jobs:
       contents: write
     with:
       project: Webcon
-      platforms: '[{"os_name":"linux","runner":"ubuntu-latest","container":"ghcr.io/alliedmodders/build-containers/debian11-clang22:latest"}]'
+      windows: false

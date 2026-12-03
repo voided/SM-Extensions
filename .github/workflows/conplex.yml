@@ -2,7 +2,7 @@ name: Conplex CI
 
 on:
   push:
-    branches: [main, 'feature/**']
+    branches: [main]
     paths:
       - 'Webcon-Conplex/**'
       - '.github/workflows/conplex.yml'
@@ -37,4 +37,4 @@ jobs:
       project: Conplex
       sdk: true
       submodule: third_party/safetyhook
-      platforms: '[{"os_name":"linux","runner":"ubuntu-latest","container":"ghcr.io/alliedmodders/build-containers/debian11-clang22:latest"}]'
+      windows: false

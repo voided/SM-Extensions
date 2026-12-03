@@ -2,7 +2,7 @@ name: TFMaxVoiceSpeakDelayUnlimiter CI
 
 on:
   push:
-    branches: [main, 'feature/**']
+    branches: [main]
     paths:
       - 'TFMaxVoiceSpeakDelayUnlimiter/**'
       - '.github/workflows/tf-max-voice-speak-delay-unlimiter.yml'

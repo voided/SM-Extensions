@@ -9,10 +9,10 @@ on:
       architectures:
         type: string
         default: '["x86", "x86_64"]'
-      # A JSON array of runner configurations; callers can omit unsupported OSes.
-      platforms:
-        type: string
-        default: '[{"os_name":"linux","runner":"ubuntu-latest","container":"ghcr.io/alliedmodders/build-containers/debian11-clang22:latest"},{"os_name":"windows","runner":"windows-latest"}]'
+      # Linux is always built; Linux-only extensions can disable Windows.
+      windows:
+        type: boolean
+        default: true
       sdk:
         type: boolean
         default: false
@@ -86,9 +86,9 @@ jobs:
   build:
     needs: [version, build-plugin]
     if: always() && needs.version.result == 'success' && (needs.build-plugin.result == 'success' || needs.build-plugin.result == 'skipped')
-    name: sm${{ matrix.sm.label }}-${{ matrix.target.os_name }}-${{ matrix.arch }}
-    runs-on: ${{ matrix.target.runner }}
-    container: ${{ matrix.target.container }}
+    name: sm${{ matrix.sm.label }}-${{ matrix.platform }}-${{ matrix.arch }}
+    runs-on: ${{ matrix.platform == 'linux' && 'ubuntu-latest' || 'windows-latest' }}
+    container: ${{ matrix.platform == 'linux' && 'ghcr.io/alliedmodders/build-containers/debian11-clang22:latest' || '' }}
     strategy:
       fail-fast: false
       matrix:
@@ -97,8 +97,11 @@ jobs:
             branch: 1.12-dev
           - label: '1.13'
             branch: master
-        target: ${{ fromJSON(inputs.platforms) }}
+        platform: [linux, windows]
         arch: ${{ fromJSON(inputs.architectures) }}
+        exclude:
+          # An unmatched platform excludes nothing when Windows is enabled.
+          - platform: ${{ inputs.windows && 'none' || 'windows' }}
     env:
       PROJECT: ${{ inputs.project }}
       SM_BRANCH: ${{ matrix.sm.branch }}
@@ -172,7 +175,7 @@ jobs:
       - name: Build static GNU libmicrohttpd
         if: inputs.project == 'Webcon'
         env:
-          BUILD_OS_NAME: ${{ matrix.target.os_name }}
+          BUILD_OS_NAME: ${{ matrix.platform }}
         run: |
           python .github/scripts/build_microhttpd.py --root deps/microhttpd --arch "$ARCH" --platform "$BUILD_OS_NAME"
       - name: Build with AMBuild 2
@@ -191,7 +194,7 @@ jobs:
           path: ${{ steps.package.outputs.path }}/addons/sourcemod/plugins
       - name: Verify package
         env:
-          BUILD_OS_NAME: ${{ matrix.target.os_name }}
+          BUILD_OS_NAME: ${{ matrix.platform }}
         run: |
           python .github/scripts/build_extension.py verify "$PROJECT" --arch "$ARCH" --platform "$BUILD_OS_NAME"
       - name: Verify Linux symbol visibility
@@ -201,7 +204,7 @@ jobs:
       - name: Upload package artifact
         uses: actions/upload-artifact@v7
         with:
-          name: pkg-${{ inputs.project }}-${{ needs.version.outputs.version }}-sm${{ matrix.sm.label }}-${{ matrix.target.os_name }}-${{ matrix.arch }}
+          name: pkg-${{ inputs.project }}-${{ needs.version.outputs.version }}-sm${{ matrix.sm.label }}-${{ matrix.platform }}-${{ matrix.arch }}
           path: ${{ steps.package.outputs.path }}
           if-no-files-found: error
 
@@ -232,10 +235,13 @@ jobs:
       - name: Assemble release archives
         env:
           ARCHITECTURES: ${{ inputs.architectures }}
-          PLATFORMS: ${{ inputs.platforms }}
+          BUILD_WINDOWS: ${{ inputs.windows }}
         run: |
           mapfile -t arches < <(jq -r '.[]' <<< "$ARCHITECTURES")
-          mapfile -t platforms < <(jq -r '.[].os_name' <<< "$PLATFORMS")
+          platforms=(linux)
+          if [ "$BUILD_WINDOWS" = true ]; then
+            platforms+=(windows)
+          fi
           python3 .github/scripts/release_packages.py "$PROJECT" "$VERSION" \
             --architectures "${arches[@]}" --platforms "${platforms[@]}"
       - name: Publish release

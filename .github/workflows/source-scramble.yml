@@ -2,7 +2,7 @@ name: SourceScramble CI
 
 on:
   push:
-    branches: [main, 'feature/**']
+    branches: [main]
     paths:
       - 'SourceScramble/**'
       - '.github/workflows/source-scramble.yml'

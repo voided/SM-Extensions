@@ -2,7 +2,7 @@ name: TFMaxSpeedDetour CI
 
 on:
   push:
-    branches: [main, 'feature/**']
+    branches: [main]
     paths:
       - 'TFMaxSpeedDetour/**'
       - '.github/workflows/tf-max-speed-detour.yml'
