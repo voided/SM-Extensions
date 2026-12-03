@@ -2,7 +2,7 @@ name: VScript CI
 
 on:
   push:
-    branches: [main, 'feature/**']
+    branches: [main]
     paths:
       - 'VScript/**'
       - '.github/workflows/vscript.yml'

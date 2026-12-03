@@ -33,7 +33,8 @@ def build_safetyhook(builder, targets):
         elif compiler.target.platform == 'linux':
             compiler.cflags += ['-Werror', '-Wall', '-Wextra', '-pedantic', '-Wshadow',
                                 '-Wno-unused-const-variable', '-Wno-unused-function', '-fPIC']
-            compiler.cxxflags += ['-Wnon-virtual-dtor', '-Wno-format', '-std=c++17']
+            compiler.cxxflags += ['-Wnon-virtual-dtor', '-Wno-format', '-std=c++17',
+                                  '-fvisibility-global-new-delete=force-hidden']
             binary.sources += [str(root / 'src/os.linux.cpp')]
         else:
             raise ValueError(f'Unsupported SafetyHook platform: {compiler.target.platform}')

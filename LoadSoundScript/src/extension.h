@@ -6,7 +6,7 @@
  * @brief Sample extension code header.
  */
 
-#include "sdk/smsdk_ext.h"
+#include "smsdk_ext.h"
 #include <SoundEmitterSystem/isoundemittersystembase.h>
 
 #ifdef INTERFACES_H

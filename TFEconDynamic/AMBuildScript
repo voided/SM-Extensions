@@ -165,7 +165,7 @@ class ExtensionConfig(ScriptingMixin, object):
       raise Exception('Could not find a source copy of SourceMod')
     self.sm_root = Normalize(self.sm_root)
 
-  def configure(self):
+  def configure(self, linux):
 
     allowed_archs = ['x86','x86_64']
 
@@ -173,6 +173,7 @@ class ExtensionConfig(ScriptingMixin, object):
       raise Exception('Unknown target architecture: {0}'.format(self.target_archs))
 
     for cxx in self.all_targets:
+      if (cxx.target.platform == 'linux') == linux:
         self.configure_cxx(cxx)
 
   def configure_cxx(self, cxx):
@@ -288,7 +289,6 @@ class ExtensionConfig(ScriptingMixin, object):
     ]
     cxx.cxxflags += [
       '/EHsc',
-      '/GR-',
       '/TP',
       '/std:c++17',
     ]
@@ -319,6 +319,13 @@ class ExtensionConfig(ScriptingMixin, object):
     cxx.cflags += ['/Oy-']
 
   def configure_linux(self, cxx):
+    if cxx.family != 'clang' or cxx.version < 'clang-18':
+      raise Exception('Linux extensions require Clang 18 or later to hide global new/delete operators.')
+    cxx.cxxflags += ['-fvisibility-global-new-delete=force-hidden']
+    if cxx.target.arch == 'x86':
+      # The SM 1.12 TF2 manifest lacks this SDK warning suppression.
+      cxx.cxxflags += ['-Wno-sync-alignment']
+    cxx.linkflags += ['-Wl,--exclude-libs,ALL']
     cxx.defines += ['LINUX', '_LINUX', 'POSIX', '_FILE_OFFSET_BITS=64']
     cxx.linkflags += ['-lm']
     if cxx.family == 'gcc':
@@ -354,6 +361,9 @@ class ExtensionConfig(ScriptingMixin, object):
     return self.LibraryBuilder(compiler, name)
 
   def ConfigureForExtension(self, context, compiler):
+    # Keep the extension's RTTI policy local; TF2 tier1 requires RTTI.
+    if compiler.like('msvc'):
+      compiler.cxxflags += ['/GR-']
     compiler.cxxincludes += [
       os.path.join(context.currentSourcePath),
       os.path.join(context.currentSourcePath, 'sdk'),
@@ -413,9 +423,12 @@ class ExtensionConfig(ScriptingMixin, object):
     return binary
 
 Extension = ExtensionConfig()
+# Linux SDK discovery must clone the visibility flags. Keep the original
+# SDK compiler settings on Windows (e.g. ConsoleCleaner's C++20 is extension-only).
+Extension.configure(linux=True)
 Extension.detectSDKs()
+Extension.configure(linux=False)
 Extension.detectSPCompiler()
-Extension.configure()
 
 # This will clone the list and each cxx object as we recurse, preventing child
 # scripts from messing up global state.

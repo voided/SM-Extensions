@@ -12,10 +12,13 @@ def configure(builder, name, sources, files, *, detours=False, safetyhook=False,
     targets = [builder.DetectCxx(target_arch=arch) for arch in builder.options.targets.split(',')]
     helpers = builder.Eval(str(sm / 'hl2sdk-manifests/SdkHelpers.ambuild'), {'Project': 'sm-extension'})
     helpers.find_sdk_path = lambda sdk: str(sdk_root / ('hl2sdk-' + sdk))
-    helpers.findSdks(builder, targets, ['tf2'])
-    sdk = helpers.sdks['tf2']
 
     for cxx in targets:
+        if cxx.target.platform == 'linux':
+            if cxx.family != 'clang' or cxx.version < 'clang-18':
+                raise Exception('Linux extensions require Clang 18 or later to hide global new/delete operators.')
+            cxx.cxxflags += ['-fvisibility-global-new-delete=force-hidden']
+            cxx.linkflags += ['-Wl,--exclude-libs,ALL']
         if cxx.like('gcc'):
             cxx.defines += ['HAVE_STDINT_H']
             cxx.cflags += ['-pipe', '-fno-strict-aliasing', '-fvisibility=hidden']
@@ -35,6 +38,10 @@ def configure(builder, name, sources, files, *, detours=False, safetyhook=False,
             if builder.options.opt:
                 cxx.cflags += ['/Ox']
         cxx.defines += ['DEBUG', '_DEBUG'] if builder.options.debug else ['NDEBUG']
+
+    # SDK discovery clones the compiler flags when configuring static libraries.
+    helpers.findSdks(builder, targets, ['tf2'])
+    sdk = helpers.sdks['tf2']
 
     safetyhook_tasks = []
     if detours or safetyhook:

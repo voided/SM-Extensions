@@ -2,7 +2,7 @@ name: PoseParameterFix CI
 
 on:
   push:
-    branches: [main, 'feature/**']
+    branches: [main]
     paths:
       - 'PoseParameterFix/**'
       - '.github/workflows/pose-parameter-fix.yml'

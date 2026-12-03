@@ -1,7 +1,7 @@
 #ifndef SOUNDSCRIPT_H
 #define SOUNDSCRIPT_H
 
-#include "sdk/smsdk_ext.h"
+#include "smsdk_ext.h"
 #include <SoundEmitterSystem/isoundemittersystembase.h>
 
 class CSoundScript

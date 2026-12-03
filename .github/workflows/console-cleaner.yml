@@ -2,7 +2,7 @@ name: ConsoleCleaner CI
 
 on:
   push:
-    branches: [main, 'feature/**']
+    branches: [main]
     paths:
       - 'ConsoleCleaner/**'
       - '.github/workflows/console-cleaner.yml'

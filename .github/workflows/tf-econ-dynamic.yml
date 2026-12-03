@@ -2,7 +2,7 @@ name: TFEconDynamic CI
 
 on:
   push:
-    branches: [main, 'feature/**']
+    branches: [main]
     paths:
       - 'TFEconDynamic/**'
       - '.github/workflows/tf-econ-dynamic.yml'

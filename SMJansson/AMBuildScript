@@ -276,6 +276,10 @@ class ExtensionConfig(object):
     cxx.cflags += ['/Oy-']
 
   def configure_linux(self, cxx):
+    if cxx.family != 'clang' or cxx.version < 'clang-18':
+      raise Exception('Linux extensions require Clang 18 or later to hide global new/delete operators.')
+    cxx.cxxflags += ['-fvisibility-global-new-delete=force-hidden']
+    cxx.linkflags += ['-Wl,--exclude-libs,ALL']
     cxx.defines += ['LINUX', '_LINUX', 'POSIX', '_FILE_OFFSET_BITS=64']
     cxx.linkflags += ['-lm']
     if cxx.family == 'gcc':

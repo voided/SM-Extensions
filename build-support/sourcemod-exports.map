@@ -1,0 +1,8 @@
+{
+    global:
+        GetSMExtAPI;
+        CreateInterface_MMS;
+        CreateInterface;
+    local:
+        *;
+};

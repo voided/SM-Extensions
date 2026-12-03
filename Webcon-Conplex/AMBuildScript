@@ -8,6 +8,11 @@ component = builder.options.component
 targets = [builder.DetectCxx(target_arch=arch) for arch in builder.options.targets.split(',')]
 
 for cxx in targets:
+    if cxx.target.platform == 'linux':
+        if cxx.family != 'clang' or cxx.version < 'clang-18':
+            raise Exception('Linux extensions require Clang 18 or later to hide global new/delete operators.')
+        cxx.cxxflags += ['-fvisibility-global-new-delete=force-hidden']
+        cxx.linkflags += ['-Wl,--exclude-libs,ALL']
     if cxx.like('gcc'):
         cxx.defines += ['HAVE_STDINT_H', '_LINUX']
         cxx.cflags += ['-pipe', '-fPIC', '-fno-strict-aliasing', '-fvisibility=hidden']

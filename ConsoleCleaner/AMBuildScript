@@ -138,7 +138,7 @@ class ExtensionConfig(object):
       raise Exception('Could not find a source copy of Metamod:Source')
     self.mms_root = Normalize(self.mms_root)
 
-  def configure(self):
+  def configure(self, linux):
 
     allowed_archs = ['x86','x86_64']
 
@@ -146,6 +146,7 @@ class ExtensionConfig(object):
       raise Exception('Unknown target architecture: {0}'.format(self.target_archs))
 
     for cxx in self.all_targets:
+      if (cxx.target.platform == 'linux') == linux:
         self.configure_cxx(cxx)
 
   def configure_cxx(self, cxx):
@@ -283,7 +284,6 @@ class ExtensionConfig(object):
     ]
     cxx.cxxflags += [
       '/EHsc',
-      '/GR-',
       '/TP',
       '/std:c++20',
     ]
@@ -314,6 +314,12 @@ class ExtensionConfig(object):
     cxx.cflags += ['/Oy-']
 
   def configure_linux(self, cxx):
+    if cxx.family != 'clang' or cxx.version < 'clang-18':
+      raise Exception('Linux extensions require Clang 18 or later to hide global new/delete operators.')
+    cxx.cxxflags += ['-fvisibility-global-new-delete=force-hidden']
+    if cxx.target.arch == 'x86':
+      # The SM 1.12 TF2 manifest lacks this SDK warning suppression.
+      cxx.cxxflags += ['-Wno-sync-alignment']
     cxx.defines += ['LINUX', '_LINUX', 'POSIX', '_FILE_OFFSET_BITS=64']
     cxx.linkflags += ['-Wl,--exclude-libs,ALL', '-lm']
     if cxx.family == 'gcc':
@@ -373,6 +379,9 @@ class ExtensionConfig(object):
     return self.StaticLibraryBuilder(compiler, name)
 
   def ConfigureForExtension(self, context, compiler):
+    # Keep the extension's RTTI policy local; TF2 tier1 requires RTTI.
+    if compiler.like('msvc'):
+      compiler.cxxflags += ['/GR-']
     compiler.cxxincludes += [
       os.path.join(context.currentSourcePath),
       os.path.join(context.currentSourcePath, 'sdk'),
@@ -470,8 +479,11 @@ if getattr(builder, 'target', None) is not None:
     os._exit(1)
 
 Extension = ExtensionConfig()
+# Linux SDK discovery must clone the visibility flags. Keep the original
+# SDK compiler settings on Windows (e.g. ConsoleCleaner's C++20 is extension-only).
+Extension.configure(linux=True)
 Extension.detectSDKs()
-Extension.configure()
+Extension.configure(linux=False)
 
 if os.path.exists(os.path.join(Extension.sm_root, 'public', 'safetyhook')):
     support = Normalize(os.path.join(builder.sourcePath, '..', 'build-support'))

@@ -18,7 +18,7 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="..\sdk\smsdk_ext.cpp">
+    <ClCompile Include="$(SOURCEMOD15)\public\smsdk_ext.cpp">
       <Filter>SourceMod SDK</Filter>
     </ClCompile>
     <ClCompile Include="..\src\extension.cpp">
@@ -38,7 +38,7 @@
     <ClInclude Include="..\src\soundscript.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\sdk\smsdk_ext.h">
+    <ClInclude Include="$(SOURCEMOD15)\public\smsdk_ext.h">
       <Filter>SourceMod SDK</Filter>
     </ClInclude>
   </ItemGroup>
