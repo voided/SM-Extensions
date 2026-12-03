@@ -63,6 +63,10 @@ python .github/scripts/build_extension.py verify-symbols TFMaxSpeedDetour --arch
 
 Linux builds hide global allocation operators using Clang’s `-fvisibility-global-new-delete=force-hidden` and hide symbols from static archives with `--exclude-libs,ALL`. The SDK configs opt out of SourceMod’s runtime overloads where supported by the SDK. These changes prepare the extensions for [SourceMod PR #2635](https://github.com/alliedmodders/sourcemod/pull/2635). CI checks the resulting Linux dynamic exports for collisions with the architecture-matched libstdc++ while preserving `GetSMExtAPI`. Windows continues to use MSVC.
 
+CI-enabled extensions compile the selected SourceMod SDK’s `public/smsdk_ext.cpp`
+and use its matching header; only their extension-specific SDK config is local.
+The deferred legacy Socket project still carries its historical SDK shim.
+
 For projects with bundled SourcePawn plugins, invoke the matching SourcePawn compiler and copy the `.smx` into the package's `addons/sourcemod/plugins` directory, as the CI plugin job does.
 
 Webcon builds against a pinned, SHA-256-verified GNU libmicrohttpd 1.0.10 static library rather than its historical bundled code. Conplex and PoseParameterFix use the shared SafetyHook submodule directly. See [Webcon-Conplex](Webcon-Conplex) for build and dependency details.

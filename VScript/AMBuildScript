@@ -135,13 +135,14 @@ class ExtensionConfig(object):
       raise Exception('Could not find a source copy of SourceMod')
     self.sm_root = Normalize(self.sm_root)
 
-  def configure(self):
+  def configure(self, linux):
     allowed_archs = ['x86', 'x86_64']
 
     if not set(self.target_archs).issubset(allowed_archs):
       raise Exception('Unknown target architecture: {0}'.format(self.target_archs))
 
     for cxx in self.all_targets:
+      if (cxx.target.platform == 'linux') == linux:
         self.configure_cxx(cxx)
 
   def configure_cxx(self, cxx):
@@ -389,9 +390,11 @@ if getattr(builder, 'target', None) is not None:
     os._exit(1)
 
 Extension = ExtensionConfig()
-# SDK discovery creates static libraries from clones of the configured compilers.
-Extension.configure()
+# Linux SDK discovery must clone the visibility flags. Keep the original
+# SDK compiler settings on Windows (e.g. ConsoleCleaner's C++20 is extension-only).
+Extension.configure(linux=True)
 Extension.detectSDKs()
+Extension.configure(linux=False)
 
 if Extension.use_auto_versioning():
   Extension.generated_headers = builder.Build(

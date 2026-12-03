@@ -33,6 +33,11 @@ for cxx in Accelerator.targets:
   ]
 
   if compiler.target.platform in ['linux']:
+    # libstdc++ headers can explicitly export weak template/RTTI symbols.
+    exports = os.path.join(builder.sourcePath, '..', 'build-support', 'sourcemod-exports.map')
+    exports = os.path.abspath(exports)
+    compiler.linkflags += ['-Wl,--version-script=' + exports]
+    compiler.linkdeps += [exports]
     binary.sources += AddSourceFilesFromDir(os.path.join(builder.currentSourcePath, '..', 'third_party', 'breakpad', 'src', 'common'), [
       'dwarf_cfi_to_module.cc',
       'dwarf_cu_to_module.cc',

@@ -50,7 +50,7 @@ jobs:
 
   build-plugin:
     if: inputs.plugin != ''
-    name: Plugin for SM ${{ matrix.sm.label }}
+    # Let Actions generate a matrix-aware name; a skipped matrix has no sm context.
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
