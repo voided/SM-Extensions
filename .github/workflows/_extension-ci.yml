@@ -12,7 +12,7 @@ on:
       # A JSON array of runner configurations; callers can omit unsupported OSes.
       platforms:
         type: string
-        default: '[{"os_name":"linux","runner":"ubuntu-latest","container":"ghcr.io/alliedmodders/build-containers/debian11-clang22:latest","python":"python3"},{"os_name":"windows","runner":"windows-latest","python":"python"}]'
+        default: '[{"os_name":"linux","runner":"ubuntu-latest","container":"ghcr.io/alliedmodders/build-containers/debian11-clang22:latest"},{"os_name":"windows","runner":"windows-latest"}]'
       sdk:
         type: boolean
         default: false
@@ -103,7 +103,6 @@ jobs:
       PROJECT: ${{ inputs.project }}
       SM_BRANCH: ${{ matrix.sm.branch }}
       ARCH: ${{ matrix.arch }}
-      PYTHON: ${{ matrix.target.python }}
     defaults:
       run:
         shell: bash
@@ -135,7 +134,9 @@ jobs:
         run: |
           echo 'CC=clang-22' >> "$GITHUB_ENV"
           echo 'CXX=clang++-22' >> "$GITHUB_ENV"
-          python3 -c 'from ambuild2 import run'
+          # Debian 11 still maps python to Python 2.
+          ln -sf "$(command -v python3)" /usr/local/bin/python
+          python -c 'from ambuild2 import run'
       - name: Install Accelerator Linux dependencies
         if: runner.os == 'Linux' && inputs.project == 'Accelerator'
         run: |
@@ -173,14 +174,14 @@ jobs:
         env:
           BUILD_OS_NAME: ${{ matrix.target.os_name }}
         run: |
-          "$PYTHON" .github/scripts/build_microhttpd.py --root deps/microhttpd --arch "$ARCH" --platform "$BUILD_OS_NAME"
+          python .github/scripts/build_microhttpd.py --root deps/microhttpd --arch "$ARCH" --platform "$BUILD_OS_NAME"
       - name: Build with AMBuild 2
         run: |
-          "$PYTHON" .github/scripts/build_extension.py build "$PROJECT" --arch "$ARCH"
+          python .github/scripts/build_extension.py build "$PROJECT" --arch "$ARCH"
       - name: Resolve package directory
         id: package
         run: |
-          package=$("$PYTHON" .github/scripts/build_extension.py package "$PROJECT")
+          package=$(python .github/scripts/build_extension.py package "$PROJECT")
           echo "path=$package" >> "$GITHUB_OUTPUT"
       - name: Download bundled plugin
         if: inputs.plugin != ''
@@ -192,11 +193,11 @@ jobs:
         env:
           BUILD_OS_NAME: ${{ matrix.target.os_name }}
         run: |
-          "$PYTHON" .github/scripts/build_extension.py verify "$PROJECT" --arch "$ARCH" --platform "$BUILD_OS_NAME"
+          python .github/scripts/build_extension.py verify "$PROJECT" --arch "$ARCH" --platform "$BUILD_OS_NAME"
       - name: Verify Linux symbol visibility
         if: runner.os == 'Linux'
         run: |
-          "$PYTHON" .github/scripts/build_extension.py verify-symbols "$PROJECT" --arch "$ARCH"
+          python .github/scripts/build_extension.py verify-symbols "$PROJECT" --arch "$ARCH"
       - name: Upload package artifact
         uses: actions/upload-artifact@v7
         with:

@@ -1,9 +1,6 @@
 #ifndef _INCLUDE_SOURCEMOD_EXTENSION_CONFIG_H_
 #define _INCLUDE_SOURCEMOD_EXTENSION_CONFIG_H_
 
-// Do not provide global C++ runtime overloads from the SourceMod SDK.
-#define SMEXT_DISABLE_STDCPP_OVERLOADS
-
 #include "version.h"
 
 #define SMEXT_CONF_NAME			"VScript"
@@ -37,5 +34,6 @@
 //#define SMEXT_ENABLE_USERMSGS
 //#define SMEXT_ENABLE_TRANSLATOR
 //#define SMEXT_ENABLE_ROOTCONSOLEMENU
+#define SMEXT_DISABLE_STDCPP_OVERLOADS
 
 #endif // _INCLUDE_SOURCEMOD_EXTENSION_CONFIG_H_
